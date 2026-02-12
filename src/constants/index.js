@@ -1,12 +1,10 @@
 const navLinks = [
-    { label: "Store" },
-    { label: "Mac" },
-    { label: "iPhone" },
-    { label: "Watch" },
-    { label: "Vision" },
-    { label: "AirPods" },
+  { label: "Tickets" },
+  { label: "Shows" },
+  { label: "FUNGATE", highlight: true },
+  { label: "Festivals" },
+  { label: "Movies" },
 ];
-
 const noChangeParts = [
     "Object_84",
     "Object_37",

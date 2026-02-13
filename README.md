@@ -14,3 +14,17 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+## PokPay sandbox checkout
+
+This project now redirects ticket purchases to PokPay hosted checkout.
+
+1. Copy `.env.example` to `.env`.
+2. Fill in:
+   - `VITE_POKPAY_KEY_ID`
+   - `VITE_POKPAY_KEY_SECRET`
+   - `VITE_POKPAY_MERCHANT_ID`
+3. Run `npm run dev`.
+4. In the event modal, choose ticket quantity and click `Pay on PokPay`.
+
+Important: `VITE_*` variables are exposed to the browser. For production, move PokPay login/order creation to a backend endpoint and keep secrets server-side.

@@ -2,10 +2,10 @@ import { useState } from "react";
 
 const events = [
   {
-    title: "CHRIS GREY",
-    image: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&h=600&fit=crop",
-    location: "Santeria Toscana 31 - MILAN",
-    date: "Thursday, May 21, 2026",
+    title: "JAMES HYPE",
+    image: "public/events/james.jpeg",
+    location: "CINCO - TIRANE",
+    date: "20 MARS , 2026",
     price: 45.00
   },
   {

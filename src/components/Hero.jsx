@@ -2,9 +2,9 @@ import { useState } from "react";
 
 const events = [
   {
-    title: "Bruno Mars – The Romantic Tour",
-    image: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&h=800&fit=crop",
-    location: "Milano • San Siro",
+    title: "JAMES HYPE",
+    image: "public/events/james.jpeg",
+    location: "CINCO - TIRANE",
   },
   {
     title: "Andrea Bocelli – RomanzA",

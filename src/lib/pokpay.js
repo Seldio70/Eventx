@@ -43,10 +43,10 @@ export const createPokPayOrder = async ({
   const merchantId = readRequiredEnv("VITE_POKPAY_MERCHANT_ID");
 
   const origin = window.location.origin;
-  const redirectUrl =
-    import.meta.env.VITE_POKPAY_REDIRECT_URL || `${origin}/?payment=success`;
-  const failRedirectUrl =
-    import.meta.env.VITE_POKPAY_FAIL_REDIRECT_URL || `${origin}/?payment=failed`;
+const redirectUrl =
+  import.meta.env.VITE_POKPAY_REDIRECT_URL || `${origin}/payment/success`;
+const failRedirectUrl =
+  import.meta.env.VITE_POKPAY_FAIL_REDIRECT_URL || `${origin}/payment/failed`;
   const webhookUrl =
     import.meta.env.VITE_POKPAY_WEBHOOK_URL || `${origin}/api/pokpay/webhook`;
   const deeplink = import.meta.env.VITE_POKPAY_DEEPLINK || "pokpay://checkout";

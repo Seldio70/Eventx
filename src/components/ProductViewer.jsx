@@ -7,7 +7,7 @@ const events = [
     image: "/events/james.jpeg",
     location: "CINCO - TIRANE",
     date: "20 MARCH, 2026",
-    price: 45.0,
+    price: 10.0,
   },
   {
     title: "RENATO ZERO - L'ORAZERO TOUR 2026",

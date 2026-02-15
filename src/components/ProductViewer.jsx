@@ -1,39 +1,5 @@
-import { useState } from "react";
-import { createPokPayOrder } from "../lib/pokpay";
-
-const events = [
-  {
-    title: "JAMES HYPE",
-    image: "/events/james.jpeg",
-    location: "CINCO - TIRANE",
-    date: "20 MARCH, 2026",
-    price: 10.0,
-  },
-  {
-    title: "RENATO ZERO - L'ORAZERO TOUR 2026",
-    image:
-      "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=800&h=600&fit=crop",
-    location: "Various Venues",
-    date: "January 24 - April 16, 2026",
-    price: 65.0,
-  },
-  {
-    title: "BRUNO MARS - THE ROMANTIC TOUR",
-    image:
-      "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?w=800&h=600&fit=crop",
-    location: "San Siro Stadium - MILAN",
-    date: "Tuesday, July 14, 2026",
-    price: 120.0,
-  },
-  {
-    title: "ROMEO SANTOS / PRINCE ROYCE",
-    image:
-      "https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=800&h=600&fit=crop",
-    location: "Fiera Milano Live - RHO",
-    date: "July 9 - 10, 2026",
-    price: 85.0,
-  },
-];
+import { useEffect, useMemo, useState } from "react";
+import { createCheckoutSession } from "../lib/checkout";
 
 const formatPrice = (value, currencyCode) =>
   new Intl.NumberFormat("en-US", {
@@ -43,17 +9,44 @@ const formatPrice = (value, currencyCode) =>
     maximumFractionDigits: 2,
   }).format(value);
 
-const ProductViewer = () => {
+const ProductViewer = ({
+  session,
+  onRequireAuth,
+  events,
+  isEventsLoading,
+  eventsErrorMessage,
+}) => {
   const [activeEvent, setActiveEvent] = useState(null);
   const [ticketCount, setTicketCount] = useState(1);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
 
-  const currencyCode =
-    (import.meta.env.VITE_POKPAY_CURRENCY_CODE || "EUR").toUpperCase();
+  const sortedEvents = useMemo(
+    () => (events || []).slice().sort((a, b) => a.listing_order - b.listing_order),
+    [events],
+  );
+
+  const currencyCode = (activeEvent?.currency_code || import.meta.env.VITE_POKPAY_CURRENCY_CODE || "EUR")
+    .toUpperCase();
   const totalPrice = activeEvent
     ? Number((activeEvent.price * ticketCount).toFixed(2))
     : 0;
+
+  useEffect(() => {
+    if (!activeEvent) {
+      return;
+    }
+
+    const existingEvent = sortedEvents.find((event) => event.id === activeEvent.id);
+    if (!existingEvent) {
+      setActiveEvent(null);
+      setCheckoutError("");
+      setIsRedirecting(false);
+      return;
+    }
+
+    setActiveEvent(existingEvent);
+  }, [activeEvent, sortedEvents]);
 
   const handleEventClick = (event) => {
     setActiveEvent(event);
@@ -88,16 +81,22 @@ const ProductViewer = () => {
       return;
     }
 
+    if (!session?.access_token) {
+      setCheckoutError("Please sign in to continue.");
+      if (onRequireAuth) {
+        onRequireAuth();
+      }
+      return;
+    }
+
     setCheckoutError("");
     setIsRedirecting(true);
 
     try {
-      const { confirmUrl } = await createPokPayOrder({
-        eventTitle: activeEvent.title,
+      const { confirmUrl } = await createCheckoutSession({
+        eventId: activeEvent.id,
         quantity: ticketCount,
-        unitPrice: activeEvent.price,
-        totalPrice,
-        currencyCode,
+        accessToken: session.access_token,
       });
 
       window.location.assign(confirmUrl);
@@ -118,34 +117,55 @@ const ProductViewer = () => {
         Trending Right Now
       </h2>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {events.map((event, index) => (
-          <article
-            key={index}
-            onClick={() => handleEventClick(event)}
-            className="cursor-pointer group"
-          >
-            <div className="relative overflow-hidden rounded-2xl bg-neutral-900">
-              <img
-                src={event.image}
-                alt={event.title}
-                className="w-full h-80 object-cover group-hover:scale-110 transition-all duration-500 ease-in-out"
-              />
-              <div className="absolute top-4 right-4 rounded-full bg-black/80 px-3 py-1.5 backdrop-blur-sm">
-                <p className="text-white text-sm font-semibold">
-                  {formatPrice(event.price, currencyCode)}
-                </p>
+      {isEventsLoading ? (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <article key={`event-loading-${index}`} className="animate-pulse">
+              <div className="h-80 rounded-2xl bg-neutral-900" />
+              <div className="mt-4 h-5 rounded bg-neutral-900" />
+              <div className="mt-2 h-4 w-2/3 rounded bg-neutral-900" />
+              <div className="mt-2 h-4 w-1/2 rounded bg-neutral-900" />
+            </article>
+          ))}
+        </div>
+      ) : eventsErrorMessage ? (
+        <p className="rounded-2xl border border-red-500/40 bg-red-500/10 px-5 py-4 text-red-200">
+          {eventsErrorMessage}
+        </p>
+      ) : sortedEvents.length === 0 ? (
+        <p className="rounded-2xl border border-neutral-700 bg-black/30 px-5 py-4 text-gray-400">
+          No active events available.
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {sortedEvents.map((event) => (
+            <article
+              key={event.id}
+              onClick={() => handleEventClick(event)}
+              className="cursor-pointer group"
+            >
+              <div className="relative overflow-hidden rounded-2xl bg-neutral-900">
+                <img
+                  src={event.image_url}
+                  alt={event.title}
+                  className="w-full h-80 object-cover group-hover:scale-110 transition-all duration-500 ease-in-out"
+                />
+                <div className="absolute top-4 right-4 rounded-full bg-black/80 px-3 py-1.5 backdrop-blur-sm">
+                  <p className="text-white text-sm font-semibold">
+                    {formatPrice(event.price, (event.currency_code || currencyCode).toUpperCase())}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <h3 className="mt-4 text-base font-semibold leading-snug text-white line-clamp-2">
-              {event.title}
-            </h3>
-            <p className="mt-2 text-sm text-gray-400">{event.location}</p>
-            <p className="text-sm text-gray-400">{event.date}</p>
-          </article>
-        ))}
-      </div>
+              <h3 className="mt-4 text-base font-semibold leading-snug text-white line-clamp-2">
+                {event.title}
+              </h3>
+              <p className="mt-2 text-sm text-gray-400">{event.location}</p>
+              <p className="text-sm text-gray-400">{event.event_date_text}</p>
+            </article>
+          ))}
+        </div>
+      )}
 
       {activeEvent && (
         <div
@@ -166,7 +186,7 @@ const ProductViewer = () => {
             </button>
 
             <img
-              src={activeEvent.image}
+              src={activeEvent.image_url}
               alt={activeEvent.title}
               className="mb-6 h-64 w-full rounded-2xl object-cover"
             />
@@ -175,7 +195,7 @@ const ProductViewer = () => {
               {activeEvent.title}
             </h3>
             <p className="mt-2 text-sm text-gray-400">{activeEvent.location}</p>
-            <p className="mb-6 text-sm text-gray-400">{activeEvent.date}</p>
+            <p className="mb-6 text-sm text-gray-400">{activeEvent.event_date_text}</p>
 
             <div className="my-6 border-t border-gray-700"></div>
 

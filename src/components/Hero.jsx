@@ -1,74 +1,96 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-const events = [
-  {
-    title: "JAMES HYPE",
-    image: "public/events/james.jpeg",
-    location: "CINCO - TIRANE",
-  },
-  {
-    title: "Andrea Bocelli – RomanzA",
-    image: "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=1200&h=800&fit=crop",
-    location: "Venezia • Piazza San Marco",
-  },
-  {
-    title: "Renato Zero – L'OrAZERO",
-    image: "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=1200&h=800&fit=crop",
-    location: "Tour 2026",
-  },
-  {
-    title: "Romeo Santos / Prince Royce",
-    image: "https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=1200&h=800&fit=crop",
-    location: "Milano • Rho",
-  },
-];
-
-const Hero = () => {
+const Hero = ({ events, isLoading, errorMessage }) => {
   const [index, setIndex] = useState(0);
+  const heroEvents = useMemo(
+    () => (events || []).slice().sort((a, b) => a.carousel_order - b.carousel_order),
+    [events],
+  );
 
-  const next = () =>
-    setIndex((i) => (i + 1) % events.length);
+  useEffect(() => {
+    if (!heroEvents.length) {
+      setIndex(0);
+      return;
+    }
 
-  const prev = () =>
-    setIndex((i) => (i - 1 + events.length) % events.length);
+    if (index > heroEvents.length - 1) {
+      setIndex(0);
+    }
+  }, [heroEvents, index]);
+
+  if (isLoading) {
+    return (
+      <section className="relative h-screen w-full overflow-hidden bg-black text-white">
+        <div className="absolute inset-0 flex items-center justify-center">
+          <p className="text-lg text-gray-300">Loading events...</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (errorMessage) {
+    return (
+      <section className="relative h-screen w-full overflow-hidden bg-black text-white">
+        <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
+          <p className="rounded-2xl border border-red-500/40 bg-red-500/10 px-6 py-4 text-red-200">
+            {errorMessage}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  if (!heroEvents.length) {
+    return (
+      <section className="relative h-screen w-full overflow-hidden bg-black text-white">
+        <div className="absolute inset-0 flex items-center justify-center">
+          <p className="text-lg text-gray-300">No active events available.</p>
+        </div>
+      </section>
+    );
+  }
+
+  const next = () => setIndex((i) => (i + 1) % heroEvents.length);
+
+  const prev = () => setIndex((i) => (i - 1 + heroEvents.length) % heroEvents.length);
 
   return (
-    <section className="relative w-full h-screen bg-black text-white overflow-hidden">
-      {/* LOGO */}
-    
-
-      {/* SLIDER CONTAINER */}
-      <div className="relative w-full h-full">
-        {events.map((event, i) => (
+    <section className="relative h-screen w-full overflow-hidden bg-black text-white">
+      <div className="relative h-full w-full">
+        {heroEvents.map((event, i) => (
           <div
-            key={i}
-            className="absolute top-0 left-0 w-full h-full transition-all duration-700 ease-in-out"
+            key={event.id}
+            className="absolute top-0 left-0 h-full w-full transition-all duration-700 ease-in-out"
             style={{
               transform: `translateX(${(i - index) * 100}%)`,
-              opacity: i === index ? 1 : 0.3
+              opacity: i === index ? 1 : 0.3,
+              willChange: "transform, opacity",
             }}
           >
             <img
-              src={event.image}
+              src={event.image_url}
               alt={event.title}
-              className="w-full h-full object-cover"
+              className="h-full w-full object-cover"
+              loading={i === index ? "eager" : "lazy"}
+              decoding="async"
+              fetchPriority={i === index ? "high" : "low"}
             />
 
-            {/* Overlay */}
             <div className="absolute inset-0 bg-black/40" />
 
-            {/* Text */}
-            <div className="absolute bottom-20 left-10 lg:left-20 max-w-xl z-10">
-              <h1 className="text-3xl lg:text-5xl font-semibold mb-3">
-                {event.title}
-              </h1>
-              <p className="text-gray-300 text-lg">
-                {event.location}
-              </p>
+            <div className="absolute bottom-20 left-10 z-10 max-w-xl lg:left-20">
+              <h1 className="mb-3 text-3xl font-semibold lg:text-5xl">{event.title}</h1>
+              <p className="text-lg text-gray-300">{event.location}</p>
 
-              <button 
-                onClick={() => alert(event.title)}
-                className="mt-6 bg-blue-600 px-6 py-3 rounded-full font-semibold hover:bg-white hover:text-black transition"
+              <button
+                type="button"
+                onClick={() =>
+                  window.scrollTo({
+                    top: window.innerHeight - 80,
+                    behavior: "smooth",
+                  })
+                }
+                className="mt-6 rounded-full bg-blue-600 px-6 py-3 font-semibold transition hover:bg-white hover:text-black"
               >
                 Discover Event
               </button>
@@ -77,30 +99,26 @@ const Hero = () => {
         ))}
       </div>
 
-      {/* CONTROLS */}
       <button
         onClick={prev}
-        className="absolute left-6 top-1/2 -translate-y-1/2 bg-black/60 p-3 rounded-full hover:bg-black z-20 text-2xl"
+        className="absolute top-1/2 left-6 z-20 -translate-y-1/2 rounded-full bg-black/60 p-3 text-2xl hover:bg-black"
       >
-        ←
+        {"<-"}
       </button>
 
       <button
         onClick={next}
-        className="absolute right-6 top-1/2 -translate-y-1/2 bg-black/60 p-3 rounded-full hover:bg-black z-20 text-2xl"
+        className="absolute top-1/2 right-6 z-20 -translate-y-1/2 rounded-full bg-black/60 p-3 text-2xl hover:bg-black"
       >
-        →
+        {"->"}
       </button>
 
-      {/* DOTS */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-3 z-20">
-        {events.map((_, i) => (
+      <div className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 gap-3">
+        {heroEvents.map((event, i) => (
           <button
-            key={i}
+            key={event.id}
             onClick={() => setIndex(i)}
-            className={`w-3 h-3 rounded-full transition ${
-              i === index ? "bg-white" : "bg-white/40"
-            }`}
+            className={`h-3 w-3 rounded-full transition ${i === index ? "bg-white" : "bg-white/40"}`}
           />
         ))}
       </div>

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { createQrToken } from "../_shared/qr.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,6 +24,17 @@ const getRequiredEnv = (name: string) => {
   }
 
   return value;
+};
+
+const isMissingTicketQrColumnsError = (error: { message?: string; code?: string } | null) => {
+  const message = String(error?.message || "").toLowerCase();
+  return (
+    error?.code === "42703" ||
+    message.includes("qr_token") ||
+    message.includes("is_used") ||
+    message.includes("used_at") ||
+    message.includes("used_by")
+  );
 };
 
 const resolveStatus = (payload: Record<string, unknown>, sdkOrder: Record<string, unknown> | null) => {
@@ -81,6 +93,7 @@ serve(async (request) => {
 
     const supabaseUrl = getRequiredEnv("SUPABASE_URL");
     const serviceRoleKey = getRequiredEnv("SUPABASE_SERVICE_ROLE_KEY");
+    const ticketQrSecret = getRequiredEnv("TICKET_QR_SECRET");
 
     const supabase = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false },
@@ -117,16 +130,48 @@ serve(async (request) => {
         .eq("order_id", order.id);
 
       if (!existingTicketsCount || existingTicketsCount === 0) {
-        const ticketsToInsert = Array.from({ length: order.quantity }, (_, index) => ({
-          order_id: order.id,
-          event_id: order.event_id,
-          ticket_code: `FG-${sdkOrderId.slice(0, 8).toUpperCase()}-${index + 1}-${crypto
-            .randomUUID()
-            .slice(0, 6)
-            .toUpperCase()}`,
-        }));
+        const ticketsToInsert = await Promise.all(
+          Array.from({ length: order.quantity }, async (_, index) => {
+            const ticketId = crypto.randomUUID();
+            return {
+              id: ticketId,
+              order_id: order.id,
+              event_id: order.event_id,
+              ticket_code: `FG-${sdkOrderId.slice(0, 8).toUpperCase()}-${index + 1}-${crypto
+                .randomUUID()
+                .slice(0, 6)
+                .toUpperCase()}`,
+              qr_token: await createQrToken(ticketId, order.event_id, ticketQrSecret),
+              is_used: false,
+              used_at: null,
+              used_by: null,
+            };
+          }),
+        );
 
-        await supabase.from("tickets").insert(ticketsToInsert);
+        const { error: insertError } = await supabase.from("tickets").insert(ticketsToInsert);
+        if (insertError) {
+          if (!isMissingTicketQrColumnsError(insertError)) {
+            console.error("tickets insert error", insertError);
+          } else {
+            const legacyTicketsToInsert = Array.from({ length: order.quantity }, (_, index) => ({
+              order_id: order.id,
+              event_id: order.event_id,
+              ticket_code: `FG-${sdkOrderId.slice(0, 8).toUpperCase()}-${index + 1}-${crypto
+                .randomUUID()
+                .slice(0, 6)
+                .toUpperCase()}`,
+            }));
+
+            const { error: legacyInsertError } = await supabase
+              .from("tickets")
+              .insert(legacyTicketsToInsert);
+
+            if (legacyInsertError) {
+              console.error("legacy tickets insert error", legacyInsertError);
+            }
+          }
+        }
       }
     }
 

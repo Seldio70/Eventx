@@ -9,6 +9,33 @@ const formatPrice = (value, currencyCode) =>
     maximumFractionDigits: 2,
   }).format(value);
 
+const DEFAULT_CURRENCY_CODE = "EUR";
+
+const isJamesEvent = (title) => /james/i.test(String(title || ""));
+
+const buildTicketOptions = (event) => {
+  const basePrice = Number(event?.price || 0);
+  if (!isJamesEvent(event?.title)) {
+    return [
+      {
+        id: "entry",
+        label: "Entry Ticket",
+        price: basePrice,
+      },
+    ];
+  }
+
+  const safePrice = Number(basePrice.toFixed(2));
+  return [
+    { id: "entry", label: "Entry Ticket Fan-Zone", price: safePrice },
+    { id: "vip", label: "Backstage Ticket", price: Number((safePrice + 70).toFixed(2)) },
+    { id: "backstage", label: "VIP Table with Bottle Service", price: Number((safePrice + 240).toFixed(2)) },
+    { id: "premium", label: "Only Bottle Service", price: Number((safePrice + 350).toFixed(2)) },
+    { id: "meet_greet", label: "Sofa with 2 Bottles", price: Number((safePrice + 900).toFixed(2)) },
+    { id: "all_access", label: "Deluxe Sofa with 3 Bottle Service", price: Number((safePrice + 1200).toFixed(2)) },
+  ];
+};
+
 const ProductViewer = ({
   session,
   onRequireAuth,
@@ -18,6 +45,7 @@ const ProductViewer = ({
 }) => {
   const [activeEvent, setActiveEvent] = useState(null);
   const [ticketCount, setTicketCount] = useState(1);
+  const [selectedTicketOptionId, setSelectedTicketOptionId] = useState("entry");
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
 
@@ -26,11 +54,32 @@ const ProductViewer = ({
     [events],
   );
 
-  const currencyCode = (activeEvent?.currency_code || import.meta.env.VITE_POKPAY_CURRENCY_CODE || "EUR")
-    .toUpperCase();
-  const totalPrice = activeEvent
-    ? Number((activeEvent.price * ticketCount).toFixed(2))
-    : 0;
+  const activeTicketOptions = useMemo(() => {
+    if (!activeEvent) {
+      return [];
+    }
+
+    return buildTicketOptions(activeEvent);
+  }, [activeEvent]);
+
+  const selectedTicketOption = useMemo(() => {
+    if (!activeTicketOptions.length) {
+      return null;
+    }
+
+    return (
+      activeTicketOptions.find((option) => option.id === selectedTicketOptionId) ||
+      activeTicketOptions[0]
+    );
+  }, [activeTicketOptions, selectedTicketOptionId]);
+
+  const currencyCode = (
+    activeEvent?.currency_code ||
+    import.meta.env.VITE_POKPAY_CURRENCY_CODE ||
+    DEFAULT_CURRENCY_CODE
+  ).toUpperCase();
+  const unitPrice = Number(selectedTicketOption?.price ?? activeEvent?.price ?? 0);
+  const totalPrice = Number((unitPrice * ticketCount).toFixed(2));
 
   useEffect(() => {
     if (!activeEvent) {
@@ -51,6 +100,7 @@ const ProductViewer = ({
   const handleEventClick = (event) => {
     setActiveEvent(event);
     setTicketCount(1);
+    setSelectedTicketOptionId(buildTicketOptions(event)[0]?.id || "entry");
     setCheckoutError("");
     setIsRedirecting(false);
   };
@@ -96,6 +146,7 @@ const ProductViewer = ({
       const { confirmUrl } = await createCheckoutSession({
         eventId: activeEvent.id,
         quantity: ticketCount,
+        ticketOptionId: selectedTicketOption?.id || "entry",
         accessToken: session.access_token,
       });
 
@@ -199,6 +250,24 @@ const ProductViewer = ({
 
             <div className="my-6 border-t border-gray-700"></div>
 
+            <div className="mb-6">
+              <label className="mb-2 block text-base font-semibold text-white">
+                Ticket Type
+              </label>
+              <select
+                value={selectedTicketOption?.id || "entry"}
+                onChange={(event) => setSelectedTicketOptionId(event.target.value)}
+                disabled={isRedirecting}
+                className="w-full rounded-xl bg-black/40 px-4 py-3 text-sm text-white outline-none ring-1 ring-neutral-700 transition focus:ring-2 focus:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {activeTicketOptions.map((option) => (
+                  <option key={option.id} value={option.id} className="bg-neutral-900 text-white">
+                    {option.label} - {formatPrice(option.price, currencyCode)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="mb-6 flex items-center justify-between">
               <span className="text-base font-semibold text-white">
                 Number of Tickets
@@ -229,7 +298,7 @@ const ProductViewer = ({
             <div className="mb-6 flex items-center justify-between">
               <span className="text-base text-gray-400">Price per ticket</span>
               <span className="text-lg font-semibold text-white">
-                {formatPrice(activeEvent.price, currencyCode)}
+                {formatPrice(unitPrice, currencyCode)}
               </span>
             </div>
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAdminEvents } from "../hooks/useAdminEvents";
+import AdminTicketScanner from "./AdminTicketScanner";
 
 const defaultFormState = {
   title: "",
@@ -25,7 +26,7 @@ const toFormState = (event) => ({
   is_active: Boolean(event.is_active),
 });
 
-const AdminPanel = ({ onExit, onEventsChanged }) => {
+const AdminPanel = ({ session, onExit, onEventsChanged }) => {
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [formState, setFormState] = useState(defaultFormState);
 
@@ -391,6 +392,8 @@ const AdminPanel = ({ onExit, onEventsChanged }) => {
             </div>
           </form>
         </div>
+
+        <AdminTicketScanner session={session} events={events} />
       </div>
     </section>
   );

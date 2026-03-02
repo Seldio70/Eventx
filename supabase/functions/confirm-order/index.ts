@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { createQrToken } from "../_shared/qr.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -31,6 +32,17 @@ const parseJsonSafely = async (response: Response) => {
   }
 };
 
+const isMissingTicketQrColumnsError = (error: { message?: string; code?: string } | null) => {
+  const message = String(error?.message || "").toLowerCase();
+  return (
+    error?.code === "42703" ||
+    message.includes("qr_token") ||
+    message.includes("is_used") ||
+    message.includes("used_at") ||
+    message.includes("used_by")
+  );
+};
+
 const resolveStatus = (sdkOrder: Record<string, unknown> | null) => {
   const isCompleted = Boolean(sdkOrder?.isCompleted);
   const isRefunded = Boolean(sdkOrder?.isRefunded);
@@ -46,6 +58,7 @@ const ensureTickets = async (
   supabase: ReturnType<typeof createClient>,
   order: { id: string; quantity: number; event_id: string },
   sdkOrderId: string,
+  qrSecret: string,
 ) => {
   const { count, error: countError } = await supabase
     .from("tickets")
@@ -61,19 +74,46 @@ const ensureTickets = async (
     return;
   }
 
-  const ticketsToInsert = Array.from({ length: order.quantity }, (_, index) => ({
-    order_id: order.id,
-    event_id: order.event_id,
-    ticket_code: `FG-${sdkOrderId.slice(0, 8).toUpperCase()}-${index + 1}-${crypto
-      .randomUUID()
-      .slice(0, 6)
-      .toUpperCase()}`,
-  }));
+  const ticketsToInsert = await Promise.all(
+    Array.from({ length: order.quantity }, async (_, index) => {
+      const ticketId = crypto.randomUUID();
+      return {
+        id: ticketId,
+        order_id: order.id,
+        event_id: order.event_id,
+        ticket_code: `FG-${sdkOrderId.slice(0, 8).toUpperCase()}-${index + 1}-${crypto
+          .randomUUID()
+          .slice(0, 6)
+          .toUpperCase()}`,
+        qr_token: await createQrToken(ticketId, order.event_id, qrSecret),
+        is_used: false,
+        used_at: null,
+        used_by: null,
+      };
+    }),
+  );
 
   const { error: insertError } = await supabase.from("tickets").insert(ticketsToInsert);
 
   if (insertError) {
-    console.error("tickets insert error", insertError);
+    if (!isMissingTicketQrColumnsError(insertError)) {
+      console.error("tickets insert error", insertError);
+      return;
+    }
+
+    const legacyTicketsToInsert = Array.from({ length: order.quantity }, (_, index) => ({
+      order_id: order.id,
+      event_id: order.event_id,
+      ticket_code: `FG-${sdkOrderId.slice(0, 8).toUpperCase()}-${index + 1}-${crypto
+        .randomUUID()
+        .slice(0, 6)
+        .toUpperCase()}`,
+    }));
+
+    const { error: legacyInsertError } = await supabase.from("tickets").insert(legacyTicketsToInsert);
+    if (legacyInsertError) {
+      console.error("legacy tickets insert error", legacyInsertError);
+    }
   }
 };
 
@@ -142,6 +182,7 @@ serve(async (request) => {
     const pokpayKeyId = getRequiredEnv("POKPAY_KEY_ID");
     const pokpayKeySecret = getRequiredEnv("POKPAY_KEY_SECRET");
     const pokpayMerchantId = getRequiredEnv("POKPAY_MERCHANT_ID");
+    const ticketQrSecret = getRequiredEnv("TICKET_QR_SECRET");
 
     const loginResponse = await fetch(`${pokpayBaseUrl}/auth/sdk/login`, {
       method: "POST",
@@ -191,10 +232,10 @@ serve(async (request) => {
     }
 
     if (status === "paid") {
-      await ensureTickets(supabase, order, order.pokpay_sdk_order_id);
+      await ensureTickets(supabase, order, order.pokpay_sdk_order_id, ticketQrSecret);
     }
 
-    const { data: resultOrder, error: resultError } = await supabase
+    let { data: resultOrder, error: resultError } = await supabase
       .from("orders")
       .select(
         `
@@ -203,11 +244,31 @@ serve(async (request) => {
           quantity,
           created_at,
           event:events(title, event_date_text, image_url),
-          tickets(id, ticket_code, created_at)
+          tickets(id, ticket_code, qr_token, is_used, used_at, created_at)
         `,
       )
       .eq("id", order.id)
       .single();
+
+    if (resultError && isMissingTicketQrColumnsError(resultError)) {
+      const legacyResult = await supabase
+        .from("orders")
+        .select(
+          `
+            id,
+            status,
+            quantity,
+            created_at,
+            event:events(title, event_date_text, image_url),
+            tickets(id, ticket_code, created_at)
+          `,
+        )
+        .eq("id", order.id)
+        .single();
+
+      resultOrder = legacyResult.data;
+      resultError = legacyResult.error;
+    }
 
     if (resultError || !resultOrder) {
       return jsonResponse({ message: "Order refreshed but could not be loaded" }, 500);

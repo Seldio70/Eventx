@@ -2,6 +2,47 @@ import { useCallback, useState } from "react";
 import { confirmPaidOrder } from "../lib/checkout";
 import { supabase } from "../lib/supabase";
 
+const ORDER_SELECT_WITH_QR = `
+  id,
+  status,
+  created_at,
+  quantity,
+  unit_price,
+  event:events(title, event_date_text, image_url, price),
+  tickets(id, ticket_code, qr_token, is_used, used_at, created_at)
+`;
+
+const ORDER_SELECT_LEGACY = `
+  id,
+  status,
+  created_at,
+  quantity,
+  unit_price,
+  event:events(title, event_date_text, image_url, price),
+  tickets(id, ticket_code, created_at)
+`;
+
+const isMissingTicketQrColumnsError = (error) => {
+  const message = String(error?.message || "").toLowerCase();
+  return (
+    error?.code === "42703" ||
+    message.includes("qr_token") ||
+    message.includes("is_used") ||
+    message.includes("used_at")
+  );
+};
+
+const normalizeOrders = (orders) =>
+  (orders || []).map((order) => ({
+    ...order,
+    tickets: (order.tickets || []).map((ticket) => ({
+      qr_token: null,
+      is_used: false,
+      used_at: null,
+      ...ticket,
+    })),
+  }));
+
 export const useTickets = ({ session }) => {
   const [isTicketsModalOpen, setIsTicketsModalOpen] = useState(false);
   const [isTicketsLoading, setIsTicketsLoading] = useState(false);
@@ -57,21 +98,24 @@ export const useTickets = ({ session }) => {
 
     await reconcilePendingOrders();
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("orders")
-      .select(
-        `
-          id,
-          status,
-          created_at,
-          quantity,
-          event:events(title, event_date_text, image_url),
-          tickets(id, ticket_code, created_at)
-        `,
-      )
+      .select(ORDER_SELECT_WITH_QR)
       .eq("status", "paid")
       .eq("user_id", session.user.id)
       .order("created_at", { ascending: false });
+
+    if (error && isMissingTicketQrColumnsError(error)) {
+      const legacyResult = await supabase
+        .from("orders")
+        .select(ORDER_SELECT_LEGACY)
+        .eq("status", "paid")
+        .eq("user_id", session.user.id)
+        .order("created_at", { ascending: false });
+
+      data = legacyResult.data;
+      error = legacyResult.error;
+    }
 
     if (error) {
       setTicketsError(error.message || "Unable to load tickets.");
@@ -79,7 +123,7 @@ export const useTickets = ({ session }) => {
       return [];
     }
 
-    const orders = data || [];
+    const orders = normalizeOrders(data);
     setPaidOrders(orders);
     setIsTicketsLoading(false);
     return orders;

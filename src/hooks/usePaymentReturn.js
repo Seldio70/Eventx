@@ -3,26 +3,73 @@ import { confirmPaidOrder } from "../lib/checkout";
 import { supabase } from "../lib/supabase";
 import { downloadTicketsForOrder, orderHasDownloadableTickets } from "../lib/tickets";
 
+const ORDER_WITH_QR_SELECT = `
+  id,
+  status,
+  quantity,
+  unit_price,
+  event:events(title, event_date_text, image_url, price),
+  tickets(id, ticket_code, qr_token, is_used, used_at, created_at)
+`;
+
+const ORDER_LEGACY_SELECT = `
+  id,
+  status,
+  quantity,
+  unit_price,
+  event:events(title, event_date_text, image_url, price),
+  tickets(id, ticket_code, created_at)
+`;
+
+const isMissingTicketQrColumnsError = (error) => {
+  const message = String(error?.message || "").toLowerCase();
+  return (
+    error?.code === "42703" ||
+    message.includes("qr_token") ||
+    message.includes("is_used") ||
+    message.includes("used_at")
+  );
+};
+
+const normalizeOrder = (order) => {
+  if (!order) {
+    return null;
+  }
+
+  return {
+    ...order,
+    tickets: (order.tickets || []).map((ticket) => ({
+      qr_token: null,
+      is_used: false,
+      used_at: null,
+      ...ticket,
+    })),
+  };
+};
+
 const loadOrderWithTickets = async (orderId) => {
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("orders")
-    .select(
-      `
-        id,
-        status,
-        quantity,
-        event:events(title, event_date_text, image_url),
-        tickets(id, ticket_code, created_at)
-      `,
-    )
+    .select(ORDER_WITH_QR_SELECT)
     .eq("id", orderId)
     .single();
+
+  if (error && isMissingTicketQrColumnsError(error)) {
+    const legacyResult = await supabase
+      .from("orders")
+      .select(ORDER_LEGACY_SELECT)
+      .eq("id", orderId)
+      .single();
+
+    data = legacyResult.data;
+    error = legacyResult.error;
+  }
 
   if (error) {
     return null;
   }
 
-  return data;
+  return normalizeOrder(data);
 };
 
 export const usePaymentReturn = ({ session, fetchPaidOrders }) => {
@@ -49,7 +96,7 @@ export const usePaymentReturn = ({ session, fetchPaidOrders }) => {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const paymentStatus = params.get("payment");
-    const orderId = params.get("order_id");
+    const orderId = params.get("order_id") || params.get("orderId");
 
     if (paymentStatus === "failed") {
       setPaymentNotice({
@@ -114,6 +161,7 @@ export const usePaymentReturn = ({ session, fetchPaidOrders }) => {
         tone: "warning",
         message: "Payment received. Ticket will appear in Tickets once confirmed.",
       });
+      await fetchPaidOrders();
       window.history.replaceState({}, "", window.location.pathname);
     };
 

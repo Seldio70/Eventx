@@ -102,6 +102,7 @@ const App = () => {
 
       {isAdminPanelOpen && isAdmin ? (
         <AdminPanel
+          session={session}
           onExit={() => setIsAdminPanelOpen(false)}
           onEventsChanged={reloadEvents}
         />

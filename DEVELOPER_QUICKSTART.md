@@ -36,6 +36,13 @@ supabase db push
 supabase functions deploy create-checkout --project-ref tthgmrycsvgiqsbdjkfh --no-verify-jwt
 supabase functions deploy confirm-order --project-ref tthgmrycsvgiqsbdjkfh --no-verify-jwt
 supabase functions deploy pokpay-webhook --project-ref tthgmrycsvgiqsbdjkfh --no-verify-jwt
+supabase functions deploy scan-ticket --project-ref tthgmrycsvgiqsbdjkfh --no-verify-jwt
+```
+
+### Set required function secret for ticket QR signing
+
+```bash
+supabase secrets set TICKET_QR_SECRET="REPLACE_WITH_LONG_RANDOM_VALUE" --project-ref tthgmrycsvgiqsbdjkfh
 ```
 
 ### Grant admin role (SQL Editor)

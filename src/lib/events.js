@@ -20,6 +20,7 @@ const MAX_IMAGE_SIZE_BYTES = 3 * 1024 * 1024;
 
 const toEventModel = (rawEvent) => ({
   ...rawEvent,
+  id: String(rawEvent?.id || rawEvent?.event_id || "").trim(),
   price: Number(rawEvent.price),
   carousel_order: Number(rawEvent.carousel_order || 0),
   listing_order: Number(rawEvent.listing_order || 0),
@@ -96,7 +97,9 @@ export const fetchPublicEvents = async () => {
     throw new Error(extractErrorMessage(error, "Unable to load events."));
   }
 
-  return (data || []).map(toEventModel);
+  return (data || [])
+    .map(toEventModel)
+    .filter((event) => Boolean(event.id));
 };
 
 export const fetchAdminEvents = async () => {
@@ -112,7 +115,9 @@ export const fetchAdminEvents = async () => {
     throw new Error(extractErrorMessage(error, "Unable to load admin events."));
   }
 
-  return (data || []).map(toEventModel);
+  return (data || [])
+    .map(toEventModel)
+    .filter((event) => Boolean(event.id));
 };
 
 export const createEvent = async (payload) => {

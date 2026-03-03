@@ -227,6 +227,11 @@ export const createCheckoutSession = async ({ eventId, quantity, ticketOptionId,
 };
 
 export const confirmPaidOrder = async ({ orderId, accessToken }) => {
+  const safeOrderId = String(orderId || "").trim();
+  if (!safeOrderId || safeOrderId === "null" || safeOrderId === "undefined") {
+    throw new Error("Invalid order id in payment return URL.");
+  }
+
   const supabaseUrl = readRequiredEnv("VITE_SUPABASE_URL");
   const supabaseAnonKey = readRequiredEnv("VITE_SUPABASE_ANON_KEY");
 
@@ -237,7 +242,7 @@ export const confirmPaidOrder = async ({ orderId, accessToken }) => {
       apikey: supabaseAnonKey,
     },
     body: JSON.stringify({
-      orderId,
+      orderId: safeOrderId,
     }),
     accessToken,
     supabaseUrl,

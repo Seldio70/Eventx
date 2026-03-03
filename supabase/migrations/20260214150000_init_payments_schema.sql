@@ -84,14 +84,14 @@ create policy "orders_select_own"
 on public.orders
 for select
 to authenticated
-using (auth.uid() = user_id);
+using (auth.uid()::text = user_id::text);
 
 drop policy if exists "orders_insert_own" on public.orders;
 create policy "orders_insert_own"
 on public.orders
 for insert
 to authenticated
-with check (auth.uid() = user_id);
+with check (auth.uid()::text = user_id::text);
 
 drop policy if exists "tickets_select_own" on public.tickets;
 create policy "tickets_select_own"
@@ -103,9 +103,75 @@ using (
     select 1
     from public.orders
     where orders.id = tickets.order_id
-      and orders.user_id = auth.uid()
+      and orders.user_id::text = auth.uid()::text
   )
 );
+
+with incoming(id, title, location, event_date_text, image_url, price, currency_code, is_active, carousel_order, listing_order) as (
+  values
+    (
+      'f4a3f756-8159-4e39-b4f9-5f6bff7f1a01',
+      'JAMES HYPE',
+      'CINCO - TIRANE',
+      '20 MARCH, 2026',
+      '/events/james.jpeg',
+      10.00,
+      'EUR',
+      true,
+      1,
+      1
+    ),
+    (
+      'f4a3f756-8159-4e39-b4f9-5f6bff7f1a02',
+      'RENATO ZERO - L''ORAZERO TOUR 2026',
+      'Various Venues',
+      'January 24 - April 16, 2026',
+      'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=800&h=600&fit=crop',
+      65.00,
+      'EUR',
+      true,
+      2,
+      2
+    ),
+    (
+      'f4a3f756-8159-4e39-b4f9-5f6bff7f1a03',
+      'BRUNO MARS - THE ROMANTIC TOUR',
+      'San Siro Stadium - MILAN',
+      'Tuesday, July 14, 2026',
+      'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?w=800&h=600&fit=crop',
+      120.00,
+      'EUR',
+      true,
+      3,
+      3
+    ),
+    (
+      'f4a3f756-8159-4e39-b4f9-5f6bff7f1a04',
+      'ROMEO SANTOS / PRINCE ROYCE',
+      'Fiera Milano Live - RHO',
+      'July 9 - 10, 2026',
+      'https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=800&h=600&fit=crop',
+      85.00,
+      'EUR',
+      true,
+      4,
+      4
+    )
+)
+update public.events e
+set
+  title = i.title,
+  location = i.location,
+  event_date_text = i.event_date_text,
+  image_url = i.image_url,
+  price = i.price,
+  currency_code = i.currency_code,
+  is_active = i.is_active,
+  carousel_order = i.carousel_order,
+  listing_order = i.listing_order,
+  updated_at = timezone('utc', now())
+from incoming i
+where e.id::text = i.id::text;
 
 insert into public.events (
   id,
@@ -119,65 +185,70 @@ insert into public.events (
   carousel_order,
   listing_order
 )
-values
-  (
-    'f4a3f756-8159-4e39-b4f9-5f6bff7f1a01',
-    'JAMES HYPE',
-    'CINCO - TIRANE',
-    '20 MARCH, 2026',
-    '/events/james.jpeg',
-    10.00,
-    'EUR',
-    true,
-    1,
-    1
-  ),
-  (
-    'f4a3f756-8159-4e39-b4f9-5f6bff7f1a02',
-    'RENATO ZERO - L''ORAZERO TOUR 2026',
-    'Various Venues',
-    'January 24 - April 16, 2026',
-    'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=800&h=600&fit=crop',
-    65.00,
-    'EUR',
-    true,
-    2,
-    2
-  ),
-  (
-    'f4a3f756-8159-4e39-b4f9-5f6bff7f1a03',
-    'BRUNO MARS - THE ROMANTIC TOUR',
-    'San Siro Stadium - MILAN',
-    'Tuesday, July 14, 2026',
-    'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?w=800&h=600&fit=crop',
-    120.00,
-    'EUR',
-    true,
-    3,
-    3
-  ),
-  (
-    'f4a3f756-8159-4e39-b4f9-5f6bff7f1a04',
-    'ROMEO SANTOS / PRINCE ROYCE',
-    'Fiera Milano Live - RHO',
-    'July 9 - 10, 2026',
-    'https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=800&h=600&fit=crop',
-    85.00,
-    'EUR',
-    true,
-    4,
-    4
-  )
-on conflict (id)
-do update
-set
-  title = excluded.title,
-  location = excluded.location,
-  event_date_text = excluded.event_date_text,
-  image_url = excluded.image_url,
-  price = excluded.price,
-  currency_code = excluded.currency_code,
-  is_active = excluded.is_active,
-  carousel_order = excluded.carousel_order,
-  listing_order = excluded.listing_order,
-  updated_at = timezone('utc', now());
+select
+  i.id,
+  i.title,
+  i.location,
+  i.event_date_text,
+  i.image_url,
+  i.price,
+  i.currency_code,
+  i.is_active,
+  i.carousel_order,
+  i.listing_order
+from (
+  values
+    (
+      'f4a3f756-8159-4e39-b4f9-5f6bff7f1a01',
+      'JAMES HYPE',
+      'CINCO - TIRANE',
+      '20 MARCH, 2026',
+      '/events/james.jpeg',
+      10.00,
+      'EUR',
+      true,
+      1,
+      1
+    ),
+    (
+      'f4a3f756-8159-4e39-b4f9-5f6bff7f1a02',
+      'RENATO ZERO - L''ORAZERO TOUR 2026',
+      'Various Venues',
+      'January 24 - April 16, 2026',
+      'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=800&h=600&fit=crop',
+      65.00,
+      'EUR',
+      true,
+      2,
+      2
+    ),
+    (
+      'f4a3f756-8159-4e39-b4f9-5f6bff7f1a03',
+      'BRUNO MARS - THE ROMANTIC TOUR',
+      'San Siro Stadium - MILAN',
+      'Tuesday, July 14, 2026',
+      'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?w=800&h=600&fit=crop',
+      120.00,
+      'EUR',
+      true,
+      3,
+      3
+    ),
+    (
+      'f4a3f756-8159-4e39-b4f9-5f6bff7f1a04',
+      'ROMEO SANTOS / PRINCE ROYCE',
+      'Fiera Milano Live - RHO',
+      'July 9 - 10, 2026',
+      'https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=800&h=600&fit=crop',
+      85.00,
+      'EUR',
+      true,
+      4,
+      4
+    )
+) as i(id, title, location, event_date_text, image_url, price, currency_code, is_active, carousel_order, listing_order)
+where not exists (
+  select 1
+  from public.events e
+  where e.id::text = i.id::text
+);

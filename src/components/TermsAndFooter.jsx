@@ -53,7 +53,7 @@ const TermsAndFooter = () => {
     <>
       {/* TERMS & CONDITIONS SECTION */}
       <section className="container mx-auto mt-40 px-5 2xl:px-0">
-        <h2 className="text-white font-semibold text-3xl lg:text-6xl mb-10">
+        <h2 className="text-gray-900 font-semibold text-3xl lg:text-6xl mb-10">
           Terms & Conditions
         </h2>
 
@@ -61,17 +61,17 @@ const TermsAndFooter = () => {
           {terms.map((term, index) => (
             <div
               key={index}
-              className="bg-neutral-900 rounded-2xl overflow-hidden border border-neutral-800 hover:border-neutral-700 transition-all duration-300"
+              className="bg-white rounded-2xl overflow-hidden border border-gray-200 hover:border-gray-200 transition-all duration-300"
             >
               {/* HEADER */}
               <button
                 onClick={() => toggleTerm(index)}
                 className="w-full flex items-center justify-between p-6 text-left"
               >
-                <h3 className="text-white font-semibold text-lg lg:text-xl">
+                <h3 className="text-gray-900 font-semibold text-lg lg:text-xl">
                   {term.title}
                 </h3>
-                <span className="text-white text-2xl font-light transition-transform duration-300"
+                <span className="text-gray-900 text-2xl font-light transition-transform duration-300"
                   style={{
                     transform: expandedTerm === index ? 'rotate(45deg)' : 'rotate(0deg)'
                   }}
@@ -88,7 +88,7 @@ const TermsAndFooter = () => {
                 }}
               >
                 <div className="px-6 pb-6">
-                  <p className="text-gray-400 text-base leading-relaxed">
+                  <p className="text-gray-600 text-base leading-relaxed">
                     {term.content}
                   </p>
                 </div>
@@ -99,7 +99,7 @@ const TermsAndFooter = () => {
 
         {/* AGREEMENT BOX */}
         <div className="mt-10 bg-gradient-to-r from-blue-600/10 to-purple-600/10 border border-blue-600/30 rounded-2xl p-6">
-          <p className="text-gray-300 text-sm leading-relaxed">
+          <p className="text-gray-700 text-sm leading-relaxed">
             By purchasing tickets through FunGate, you acknowledge that you have read, understood, and agree to be bound by these terms and conditions. For complete terms, please visit our{" "}
             <span className="text-blue-500 cursor-pointer hover:underline">
               legal page
@@ -114,8 +114,8 @@ const TermsAndFooter = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-10">
           {/* LOGO & DESCRIPTION */}
           <div className="lg:col-span-1">
-            <h2 className="text-white font-bold text-3xl mb-4">FunGate</h2>
-            <p className="text-gray-400 text-sm leading-relaxed">
+            <h2 className="text-gray-900 font-bold text-3xl mb-4">FunGate</h2>
+            <p className="text-gray-600 text-sm leading-relaxed">
               Your gateway to unforgettable experiences. Discover and book tickets to the hottest events worldwide.
             </p>
             {/* SOCIAL ICONS */}
@@ -123,9 +123,9 @@ const TermsAndFooter = () => {
               {['Facebook', 'Instagram', 'Twitter', 'YouTube'].map((social) => (
                 <div
                   key={social}
-                  className="w-10 h-10 rounded-full bg-neutral-800 flex items-center justify-center cursor-pointer hover:bg-blue-600 transition-all duration-300"
+                  className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center cursor-pointer hover:bg-blue-600 transition-all duration-300"
                 >
-                  <span className="text-white text-xs">{social[0]}</span>
+                  <span className="text-gray-900 text-xs">{social[0]}</span>
                 </div>
               ))}
             </div>
@@ -133,13 +133,13 @@ const TermsAndFooter = () => {
 
           {/* COMPANY LINKS */}
           <div>
-            <h3 className="text-white font-semibold text-lg mb-4">Company</h3>
+            <h3 className="text-gray-900 font-semibold text-lg mb-4">Company</h3>
             <ul className="space-y-2.5">
               {footerLinks.company.map((link, i) => (
                 <li key={i}>
                   <a
                     href="#"
-                    className="text-gray-400 text-sm hover:text-white transition-colors duration-300"
+                    className="text-gray-600 text-sm hover:text-gray-900 transition-colors duration-300"
                   >
                     {link}
                   </a>
@@ -150,13 +150,13 @@ const TermsAndFooter = () => {
 
           {/* SUPPORT LINKS */}
           <div>
-            <h3 className="text-white font-semibold text-lg mb-4">Support</h3>
+            <h3 className="text-gray-900 font-semibold text-lg mb-4">Support</h3>
             <ul className="space-y-2.5">
               {footerLinks.support.map((link, i) => (
                 <li key={i}>
                   <a
                     href="#"
-                    className="text-gray-400 text-sm hover:text-white transition-colors duration-300"
+                    className="text-gray-600 text-sm hover:text-gray-900 transition-colors duration-300"
                   >
                     {link}
                   </a>
@@ -167,13 +167,13 @@ const TermsAndFooter = () => {
 
           {/* LEGAL LINKS */}
           <div>
-            <h3 className="text-white font-semibold text-lg mb-4">Legal</h3>
+            <h3 className="text-gray-900 font-semibold text-lg mb-4">Legal</h3>
             <ul className="space-y-2.5">
               {footerLinks.legal.map((link, i) => (
                 <li key={i}>
                   <a
                     href="#"
-                    className="text-gray-400 text-sm hover:text-white transition-colors duration-300"
+                    className="text-gray-600 text-sm hover:text-gray-900 transition-colors duration-300"
                   >
                     {link}
                   </a>
@@ -184,25 +184,25 @@ const TermsAndFooter = () => {
         </div>
 
         {/* DIVIDER */}
-        <div className="border-t border-neutral-800 my-8"></div>
+        <div className="border-t border-gray-200 my-8"></div>
 
         {/* BOTTOM SECTION */}
         <div className="flex flex-col lg:flex-row items-center justify-between gap-4">
-          <p className="text-gray-400 text-sm text-center lg:text-left">
+          <p className="text-gray-600 text-sm text-center lg:text-left">
             © 2026 FunGate. All rights reserved. Made with{" "}
             <span className="text-red-500">♥</span> for event lovers.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-5 text-sm">
-            <a href="#" className="text-gray-400 hover:text-blue-500 transition-colors duration-300">
+            <a href="#" className="text-gray-600 hover:text-blue-500 transition-colors duration-300">
               Privacy Policy
             </a>
             <span className="text-gray-600">•</span>
-            <a href="#" className="text-gray-400 hover:text-blue-500 transition-colors duration-300">
+            <a href="#" className="text-gray-600 hover:text-blue-500 transition-colors duration-300">
               Terms of Service
             </a>
             <span className="text-gray-600">•</span>
-            <a href="#" className="text-gray-400 hover:text-blue-500 transition-colors duration-300">
+            <a href="#" className="text-gray-600 hover:text-blue-500 transition-colors duration-300">
               Cookie Settings
             </a>
           </div>

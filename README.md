@@ -46,7 +46,7 @@ This applies the migration that creates:
 
 ### 3) Edge function secrets
 
-Create a file from `supabase/.env.example`, fill values, then set secrets:
+Create `supabase/.env.local` from `supabase/.env.example`, fill it, then set secrets:
 
 ```bash
 supabase secrets set --env-file supabase/.env.local
@@ -57,6 +57,7 @@ Required server secrets include:
 - `POKPAY_KEY_ID`
 - `POKPAY_KEY_SECRET`
 - `POKPAY_MERCHANT_ID`
+- `TICKET_QR_SECRET`
 
 Notes:
 
@@ -69,6 +70,7 @@ Notes:
 supabase functions deploy create-checkout --no-verify-jwt
 supabase functions deploy pokpay-webhook --no-verify-jwt
 supabase functions deploy confirm-order --no-verify-jwt
+supabase functions deploy scan-ticket --no-verify-jwt
 ```
 
 ### 5) Run app

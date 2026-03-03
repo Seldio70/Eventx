@@ -164,5 +164,10 @@ export const downloadTicketsForOrder = async (order) => {
 };
 
 export const orderHasDownloadableTickets = (order) => {
-  return order?.status === "paid" && Array.isArray(order?.tickets) && order.tickets.length > 0;
+  const status = String(order?.status || "").toLowerCase();
+  if (status === "failed" || status === "cancelled" || status === "refunded") {
+    return false;
+  }
+
+  return Array.isArray(order?.tickets) && order.tickets.length > 0;
 };

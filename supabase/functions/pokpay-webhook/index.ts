@@ -37,21 +37,45 @@ const isMissingTicketQrColumnsError = (error: { message?: string; code?: string 
   );
 };
 
+const hasStatusWord = (value: unknown, words: string[]) => {
+  const normalized = String(value || "").toLowerCase();
+  return words.some((word) => normalized.includes(word));
+};
+
 const resolveStatus = (payload: Record<string, unknown>, sdkOrder: Record<string, unknown> | null) => {
   const eventTypeRaw = payload?.event || payload?.type;
   const eventType = typeof eventTypeRaw === "string" ? eventTypeRaw.toLowerCase() : "";
+  const statusHint =
+    sdkOrder?.status ||
+    sdkOrder?.paymentStatus ||
+    sdkOrder?.orderStatus ||
+    sdkOrder?.transactionStatus ||
+    sdkOrder?.state ||
+    payload?.status ||
+    payload?.paymentStatus ||
+    payload?.orderStatus ||
+    payload?.transactionStatus ||
+    payload?.state;
 
-  const isCompleted = Boolean((sdkOrder?.isCompleted as boolean) ?? payload?.isCompleted);
-  const isRefunded = Boolean((sdkOrder?.isRefunded as boolean) ?? payload?.isRefunded);
-  const isCancelled = Boolean(payload?.isCancelled ?? payload?.cancelled ?? sdkOrder?.isCancelled);
+  const isCompleted =
+    Boolean((sdkOrder?.isCompleted as boolean) ?? payload?.isCompleted) ||
+    hasStatusWord(statusHint, ["paid", "success", "completed", "captured", "settled"]);
+  const isRefunded =
+    Boolean((sdkOrder?.isRefunded as boolean) ?? payload?.isRefunded) ||
+    hasStatusWord(statusHint, ["refund"]);
+  const isCancelled =
+    Boolean(payload?.isCancelled ?? payload?.cancelled ?? sdkOrder?.isCancelled) ||
+    hasStatusWord(statusHint, ["cancel", "void"]);
+  const isFailed =
+    eventType.includes("fail") ||
+    eventType.includes("error") ||
+    eventType.includes("declin") ||
+    hasStatusWord(statusHint, ["fail", "declin", "error", "reject"]);
 
   if (isRefunded) return "refunded";
   if (isCompleted) return "paid";
   if (isCancelled) return "cancelled";
-  if (eventType.includes("fail") || eventType.includes("error") || eventType.includes("declin")) {
-    return "failed";
-  }
-
+  if (isFailed) return "failed";
   return "pending";
 };
 

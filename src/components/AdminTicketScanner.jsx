@@ -67,10 +67,10 @@ const toResultMeta = (result) => {
 };
 
 const cardToneClassNames = {
-  neutral: "border-neutral-700 bg-black/30 text-gray-300",
-  success: "border-green-500/40 bg-green-500/10 text-green-200",
-  warning: "border-yellow-500/40 bg-yellow-500/10 text-yellow-200",
-  error: "border-red-500/40 bg-red-500/10 text-red-200",
+  neutral: "border-gray-200 bg-white text-gray-700",
+  success: "border-green-500/40 bg-green-500/10 text-green-700",
+  warning: "border-yellow-500/40 bg-yellow-500/10 text-yellow-700",
+  error: "border-red-500/40 bg-red-500/10 text-red-700",
 };
 
 const AdminTicketScanner = ({ session, events }) => {
@@ -120,9 +120,9 @@ const AdminTicketScanner = ({ session, events }) => {
   const selectedEvent = activeEvents.find((eventEntry) => eventEntry.id === selectedEventId);
 
   return (
-    <section className="mt-6 rounded-2xl border border-neutral-700 bg-black/30 p-5">
-      <h3 className="text-lg font-semibold text-white">Ticket Scanner</h3>
-      <p className="mt-2 text-sm text-gray-400">
+    <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-5">
+      <h3 className="text-lg font-semibold text-gray-900">Ticket Scanner</h3>
+      <p className="mt-2 text-sm text-gray-600">
         Camera scanner is temporarily disabled. Use manual QR token validation below.
       </p>
 
@@ -130,7 +130,7 @@ const AdminTicketScanner = ({ session, events }) => {
         <select
           value={selectedEventId}
           onChange={(event) => setSelectedEventId(event.target.value)}
-          className="w-full rounded-xl bg-neutral-800 px-4 py-3 text-sm text-white outline-none ring-1 ring-neutral-700 focus:ring-2 focus:ring-blue-600"
+          className="w-full rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-2 focus:ring-blue-600"
         >
           <option value="">Select active event...</option>
           {activeEvents.map((eventEntry) => (
@@ -154,12 +154,12 @@ const AdminTicketScanner = ({ session, events }) => {
           value={manualToken}
           onChange={(event) => setManualToken(event.target.value)}
           placeholder="Paste QR token manually"
-          className="w-full rounded-xl bg-neutral-800 px-4 py-3 text-sm text-white outline-none ring-1 ring-neutral-700 focus:ring-2 focus:ring-blue-600"
+          className="w-full rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-900 outline-none ring-1 ring-gray-300 focus:ring-2 focus:ring-blue-600"
         />
         <button
           type="submit"
           disabled={!selectedEventId || !manualToken.trim() || isProcessing}
-          className="rounded-full bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:bg-blue-900/60 disabled:text-gray-300"
+          className="rounded-full bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:bg-blue-900/60 disabled:text-gray-700"
         >
           Validate Token
         </button>
@@ -167,7 +167,7 @@ const AdminTicketScanner = ({ session, events }) => {
 
       {selectedEvent && (
         <p className="mt-3 text-xs text-gray-500">
-          Locked event: <span className="font-semibold text-gray-300">{selectedEvent.title}</span>
+          Locked event: <span className="font-semibold text-gray-700">{selectedEvent.title}</span>
         </p>
       )}
 
@@ -188,3 +188,5 @@ const AdminTicketScanner = ({ session, events }) => {
 };
 
 export default AdminTicketScanner;
+
+

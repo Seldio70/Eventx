@@ -8,7 +8,7 @@ Fast guide for working on this project day to day.
 
 - Node.js 18+
 - Supabase CLI installed
-- Access to Supabase project: `tthgmrycsvgiqsbdjkfh`
+- Access to your Supabase project (linked with `supabase link`)
 
 ### Install
 
@@ -33,17 +33,19 @@ supabase db push
 ### Deploy Edge Functions
 
 ```bash
-supabase functions deploy create-checkout --project-ref tthgmrycsvgiqsbdjkfh --no-verify-jwt
-supabase functions deploy confirm-order --project-ref tthgmrycsvgiqsbdjkfh --no-verify-jwt
-supabase functions deploy pokpay-webhook --project-ref tthgmrycsvgiqsbdjkfh --no-verify-jwt
-supabase functions deploy scan-ticket --project-ref tthgmrycsvgiqsbdjkfh --no-verify-jwt
+supabase functions deploy create-checkout --no-verify-jwt
+supabase functions deploy confirm-order --no-verify-jwt
+supabase functions deploy pokpay-webhook --no-verify-jwt
+supabase functions deploy scan-ticket --no-verify-jwt
 ```
 
-### Set required function secret for ticket QR signing
+### Set function secrets (PokPay + QR)
 
 ```bash
-supabase secrets set TICKET_QR_SECRET="REPLACE_WITH_LONG_RANDOM_VALUE" --project-ref tthgmrycsvgiqsbdjkfh
+supabase secrets set --env-file supabase/.env.local
 ```
+
+Recommended: create `supabase/.env.local` from `supabase/.env.example` and keep only server-side values there.
 
 ### Grant admin role (SQL Editor)
 

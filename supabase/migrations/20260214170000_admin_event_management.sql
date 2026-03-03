@@ -11,7 +11,7 @@ create policy "admin_users_select_own"
 on public.admin_users
 for select
 to authenticated
-using (user_id = auth.uid());
+using (user_id::text = auth.uid()::text);
 
 drop policy if exists "events_admin_select_all" on public.events;
 create policy "events_admin_select_all"
@@ -22,7 +22,7 @@ using (
   exists (
     select 1
     from public.admin_users
-    where admin_users.user_id = auth.uid()
+    where admin_users.user_id::text = auth.uid()::text
   )
 );
 
@@ -35,7 +35,7 @@ with check (
   exists (
     select 1
     from public.admin_users
-    where admin_users.user_id = auth.uid()
+    where admin_users.user_id::text = auth.uid()::text
   )
 );
 
@@ -48,14 +48,14 @@ using (
   exists (
     select 1
     from public.admin_users
-    where admin_users.user_id = auth.uid()
+    where admin_users.user_id::text = auth.uid()::text
   )
 )
 with check (
   exists (
     select 1
     from public.admin_users
-    where admin_users.user_id = auth.uid()
+    where admin_users.user_id::text = auth.uid()::text
   )
 );
 
@@ -97,7 +97,7 @@ with check (
   and exists (
     select 1
     from public.admin_users
-    where admin_users.user_id = auth.uid()
+    where admin_users.user_id::text = auth.uid()::text
   )
 );
 
@@ -111,7 +111,7 @@ using (
   and exists (
     select 1
     from public.admin_users
-    where admin_users.user_id = auth.uid()
+    where admin_users.user_id::text = auth.uid()::text
   )
 )
 with check (
@@ -119,7 +119,7 @@ with check (
   and exists (
     select 1
     from public.admin_users
-    where admin_users.user_id = auth.uid()
+    where admin_users.user_id::text = auth.uid()::text
   )
 );
 
@@ -133,6 +133,6 @@ using (
   and exists (
     select 1
     from public.admin_users
-    where admin_users.user_id = auth.uid()
+    where admin_users.user_id::text = auth.uid()::text
   )
 );

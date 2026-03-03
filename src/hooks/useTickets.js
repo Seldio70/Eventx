@@ -101,7 +101,7 @@ export const useTickets = ({ session }) => {
     let { data, error } = await supabase
       .from("orders")
       .select(ORDER_SELECT_WITH_QR)
-      .eq("status", "paid")
+      .in("status", ["paid", "pending"])
       .eq("user_id", session.user.id)
       .order("created_at", { ascending: false });
 
@@ -109,7 +109,7 @@ export const useTickets = ({ session }) => {
       const legacyResult = await supabase
         .from("orders")
         .select(ORDER_SELECT_LEGACY)
-        .eq("status", "paid")
+        .in("status", ["paid", "pending"])
         .eq("user_id", session.user.id)
         .order("created_at", { ascending: false });
 
@@ -123,7 +123,10 @@ export const useTickets = ({ session }) => {
       return [];
     }
 
-    const orders = normalizeOrders(data);
+    const orders = normalizeOrders(data).filter((order) => {
+      const hasTickets = Array.isArray(order?.tickets) && order.tickets.length > 0;
+      return order?.status === "paid" || hasTickets;
+    });
     setPaidOrders(orders);
     setIsTicketsLoading(false);
     return orders;

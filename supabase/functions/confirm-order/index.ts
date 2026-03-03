@@ -43,14 +43,34 @@ const isMissingTicketQrColumnsError = (error: { message?: string; code?: string 
   );
 };
 
+const hasStatusWord = (value: unknown, words: string[]) => {
+  const normalized = String(value || "").toLowerCase();
+  return words.some((word) => normalized.includes(word));
+};
+
 const resolveStatus = (sdkOrder: Record<string, unknown> | null) => {
-  const isCompleted = Boolean(sdkOrder?.isCompleted);
-  const isRefunded = Boolean(sdkOrder?.isRefunded);
-  const isCancelled = Boolean(sdkOrder?.isCancelled);
+  const statusHint =
+    sdkOrder?.status ||
+    sdkOrder?.paymentStatus ||
+    sdkOrder?.orderStatus ||
+    sdkOrder?.transactionStatus ||
+    sdkOrder?.state;
+
+  const isCompleted =
+    Boolean(sdkOrder?.isCompleted) ||
+    hasStatusWord(statusHint, ["paid", "success", "completed", "captured", "settled"]);
+  const isRefunded =
+    Boolean(sdkOrder?.isRefunded) ||
+    hasStatusWord(statusHint, ["refund"]);
+  const isCancelled =
+    Boolean(sdkOrder?.isCancelled) ||
+    hasStatusWord(statusHint, ["cancel", "void"]);
+  const isFailed = hasStatusWord(statusHint, ["fail", "declin", "error", "reject"]);
 
   if (isRefunded) return "refunded";
   if (isCompleted) return "paid";
   if (isCancelled) return "cancelled";
+  if (isFailed) return "failed";
   return "pending";
 };
 

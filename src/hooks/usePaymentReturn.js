@@ -48,6 +48,10 @@ const normalizeOrder = (order) => {
 };
 
 const loadOrderWithTickets = async (orderId) => {
+  if (!orderId || orderId === "null" || orderId === "undefined") {
+    return null;
+  }
+
   let { data, error } = await supabase
     .from("orders")
     .select(ORDER_WITH_QR_SELECT)
@@ -96,7 +100,12 @@ export const usePaymentReturn = ({ session, fetchPaidOrders }) => {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const paymentStatus = params.get("payment");
-    const orderId = params.get("order_id") || params.get("orderId");
+    const rawOrderId = params.get("order_id") || params.get("orderId");
+    const fallbackOrderId = window.sessionStorage.getItem("fungate_last_checkout_order_id");
+    const initialOrderId = String(rawOrderId || fallbackOrderId || "").trim();
+    const hasValidOrderId = Boolean(
+      initialOrderId && initialOrderId !== "null" && initialOrderId !== "undefined",
+    );
 
     if (paymentStatus === "failed") {
       setPaymentNotice({
@@ -107,13 +116,38 @@ export const usePaymentReturn = ({ session, fetchPaidOrders }) => {
       return;
     }
 
-    if (paymentStatus !== "success" || !orderId || !session?.user || !session?.access_token) {
+    if (paymentStatus !== "success" || !session?.user || !session?.access_token) {
       return;
     }
 
     let isCancelled = false;
 
     const run = async () => {
+      let orderId = initialOrderId;
+
+      if (!hasValidOrderId) {
+        const { data: recentOrders } = await supabase
+          .from("orders")
+          .select("id, status, created_at")
+          .eq("user_id", session.user.id)
+          .in("status", ["pending", "paid"])
+          .order("created_at", { ascending: false })
+          .limit(5);
+
+        orderId = String(recentOrders?.[0]?.id || "").trim();
+      }
+
+      const hasRecoveredOrderId = Boolean(orderId && orderId !== "null" && orderId !== "undefined");
+      if (!hasRecoveredOrderId) {
+        setPaymentNotice({
+          tone: "warning",
+          message: "Payment return is missing order id. Open Tickets to sync recent orders.",
+        });
+        void fetchPaidOrders();
+        window.history.replaceState({}, "", window.location.pathname);
+        return;
+      }
+
       const downloadMarker = `fungate_order_downloaded_${orderId}`;
 
       for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -142,6 +176,7 @@ export const usePaymentReturn = ({ session, fetchPaidOrders }) => {
             downloadTicketsForOrder(order);
             window.sessionStorage.setItem(downloadMarker, "1");
           }
+          window.sessionStorage.removeItem("fungate_last_checkout_order_id");
 
           setPaymentNotice({
             tone: "success",

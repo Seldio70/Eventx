@@ -1,7 +1,7 @@
 const toneClasses = {
-  success: "border-blue-500/30 bg-blue-500/10 text-blue-100",
-  warning: "border-amber-500/30 bg-amber-500/10 text-amber-100",
-  error: "border-red-500/30 bg-red-500/10 text-red-100",
+  success: "border-blue-500/30 bg-blue-500/10 text-blue-700",
+  warning: "border-amber-500/30 bg-amber-500/10 text-amber-700",
+  error: "border-red-500/30 bg-red-500/10 text-red-700",
 };
 
 const PaymentNoticeToast = ({ notice, onClose }) => {
@@ -21,7 +21,7 @@ const PaymentNoticeToast = ({ notice, onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-black/25 text-base leading-none transition-opacity hover:opacity-70"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-base leading-none transition-opacity hover:opacity-70"
             aria-label="Close payment notice"
           >
             x
@@ -33,3 +33,4 @@ const PaymentNoticeToast = ({ notice, onClose }) => {
 };
 
 export default PaymentNoticeToast;
+

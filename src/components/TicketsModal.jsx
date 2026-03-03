@@ -6,28 +6,28 @@ const TicketsModal = ({ isOpen, onClose, orders, isLoading, errorMessage }) => {
   }
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-neutral-900 p-6 shadow-2xl">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-white/85 p-4 backdrop-blur-sm">
+      <div className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-2xl text-white transition-opacity hover:opacity-70"
+          className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-gray-200 text-2xl text-gray-900 transition-opacity hover:opacity-70"
         >
           x
         </button>
 
-        <h2 className="mb-6 text-2xl font-semibold text-white">My Tickets</h2>
+        <h2 className="mb-6 text-2xl font-semibold text-gray-900">My Tickets</h2>
 
-        {isLoading && <p className="text-sm text-gray-400">Loading tickets...</p>}
+        {isLoading && <p className="text-sm text-gray-600">Loading tickets...</p>}
 
         {!isLoading && !errorMessage && orders.length === 0 && (
-          <p className="rounded-xl border border-neutral-700 bg-black/30 px-4 py-3 text-sm text-gray-400">
+          <p className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-600">
             No paid tickets yet.
           </p>
         )}
 
         {errorMessage && (
-          <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-700">
             {errorMessage}
           </p>
         )}
@@ -36,7 +36,7 @@ const TicketsModal = ({ isOpen, onClose, orders, isLoading, errorMessage }) => {
           {orders.map((order) => (
             <article
               key={order.id}
-              className="overflow-hidden rounded-2xl border border-neutral-700 bg-black/30"
+              className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
             >
               <img
                 src={order.event?.image_url}
@@ -44,9 +44,9 @@ const TicketsModal = ({ isOpen, onClose, orders, isLoading, errorMessage }) => {
                 className="h-44 w-full object-cover"
               />
               <div className="p-4">
-                <h3 className="text-lg font-semibold text-white">{order.event?.title}</h3>
-                <p className="mt-1 text-sm text-gray-400">{order.event?.event_date_text}</p>
-                <p className="mt-1 text-sm text-gray-400">Tickets: {order.tickets?.length || 0}</p>
+                <h3 className="text-lg font-semibold text-gray-900">{order.event?.title}</h3>
+                <p className="mt-1 text-sm text-gray-600">{order.event?.event_date_text}</p>
+                <p className="mt-1 text-sm text-gray-600">Tickets: {order.tickets?.length || 0}</p>
                 <button
                   type="button"
                   onClick={() => downloadTicketsForOrder(order)}
@@ -64,3 +64,5 @@ const TicketsModal = ({ isOpen, onClose, orders, isLoading, errorMessage }) => {
 };
 
 export default TicketsModal;
+
+

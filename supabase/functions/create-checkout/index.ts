@@ -102,11 +102,11 @@ serve(async (request) => {
 
     const payload = await request.json();
 
-    const eventId = payload?.eventId;
+    const eventId = String(payload?.eventId ?? payload?.event_id ?? "").trim();
     const quantityRaw = payload?.quantity;
     const quantity = Number(quantityRaw);
 
-    if (!eventId || typeof eventId !== "string") {
+    if (!eventId) {
       return jsonResponse({ message: "eventId is required" }, 400);
     }
 

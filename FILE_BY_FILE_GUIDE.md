@@ -59,15 +59,6 @@ Each row explains what the file does and when you should edit it.
 | `src/lib/checkout.js` | Checkout API layer | Calls Edge Functions `create-checkout` and `confirm-order`, enforces required env vars | You change checkout function endpoints/payloads |
 | `src/lib/tickets.js` | Ticket file generation | Builds ticket HTML and triggers file download in browser | You change ticket format/content (eg QR code) |
 
-## Frontend Legacy or Not Active in Main Flow
-
-| File | Purpose | What it contains | Edit this when... |
-|---|---|---|---|
-| `src/pages/PaymentSuccess.jsx` | Legacy page | Simple redirect to `/` on success | You add router-based success page flow |
-| `src/pages/PaymentFailed.jsx` | Legacy page | Countdown and redirect on failure | You add router-based failure page flow |
-| `src/store/index.js` | Legacy Zustand store | Old color/scale store for previous UI | You revive old 3D/store-driven features |
-| `src/constants/index.js` | Legacy constants | Older arrays/config not used by current main flow | You reintroduce or clean old static constants |
-
 ## Supabase Config and SQL
 
 | File | Purpose | What it contains | Edit this when... |
@@ -98,4 +89,3 @@ Each row explains what the file does and when you should edit it.
 10. `supabase/functions/pokpay-webhook/index.ts`
 11. `src/hooks/useTickets.js`, `src/components/TicketsModal.jsx`, `src/lib/tickets.js`
 12. `src/components/AdminPanel.jsx` and `src/hooks/useAdminEvents.js`
-

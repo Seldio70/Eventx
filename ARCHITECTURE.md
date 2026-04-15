@@ -356,15 +356,6 @@ Active flows:
 - Edge-function based checkout
 - Admin CRUD via Supabase
 
-Legacy/not currently wired by router:
-
-- `src/pages/PaymentSuccess.jsx`
-- `src/pages/PaymentFailed.jsx`
-
-Older store not used by ticketing flow:
-
-- `src/store/index.js`
-
 ## 14. Recommended Next Improvements
 
 Short-term:
@@ -378,4 +369,3 @@ Production hardening:
 - Add centralized server logging/monitoring for Edge Functions.
 - Add idempotency checks around ticket generation.
 - Add integration tests for full payment lifecycle.
-

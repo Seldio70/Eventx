@@ -1,9 +1,7 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import ProductViewer from "./components/ProductViewer";
-import { gsap } from "gsap";
-import { ScrollTrigger, SplitText } from "gsap/all";
 import TermsAndFooter from "./components/TermsAndFooter";
 import AuthModal from "./components/AuthModal";
 import TicketsModal from "./components/TicketsModal";
@@ -13,8 +11,6 @@ import { useAuth } from "./hooks/useAuth";
 import { useTickets } from "./hooks/useTickets";
 import { usePaymentReturn } from "./hooks/usePaymentReturn";
 import { useEvents } from "./hooks/useEvents";
-
-gsap.registerPlugin(ScrollTrigger, SplitText);
 
 const App = () => {
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);

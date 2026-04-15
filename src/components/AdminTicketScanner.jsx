@@ -73,7 +73,7 @@ const cardToneClassNames = {
   error: "border-red-500/40 bg-red-500/10 text-red-700",
 };
 
-const AdminTicketScanner = ({ session, events }) => {
+const AdminTicketScanner = ({ session, events, className = "mt-6", showHeading = true }) => {
   const activeEvents = useMemo(
     () => (events || []).filter((eventEntry) => eventEntry.is_active),
     [events],
@@ -120,9 +120,9 @@ const AdminTicketScanner = ({ session, events }) => {
   const selectedEvent = activeEvents.find((eventEntry) => eventEntry.id === selectedEventId);
 
   return (
-    <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-5">
-      <h3 className="text-lg font-semibold text-gray-900">Ticket Scanner</h3>
-      <p className="mt-2 text-sm text-gray-600">
+    <section className={`${className} rounded-2xl border border-gray-200 bg-white p-5`}>
+      {showHeading && <h3 className="text-lg font-semibold text-gray-900">Ticket Scanner</h3>}
+      <p className={`${showHeading ? "mt-2" : ""} text-sm text-gray-600`}>
         Camera scanner is temporarily disabled. Use manual QR token validation below.
       </p>
 
@@ -143,7 +143,7 @@ const AdminTicketScanner = ({ session, events }) => {
 
       {/*
         CAMERA SCANNER (DISABLED ON PURPOSE)
-        - Re-enable by restoring Html5Qrcode import and the previous start/stop scanner logic.
+        - Re-enable by restoring the previous camera scanner implementation.
         - Keep manual validation as fallback.
         - This section was disabled because manual flow is currently preferred.
       */}

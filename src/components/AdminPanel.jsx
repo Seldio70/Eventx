@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAdminEvents } from "../hooks/useAdminEvents";
 import AdminTicketScanner from "./AdminTicketScanner";
 
-const defaultFormState = {
+const createDefaultFormState = () => ({
   title: "",
   location: "",
   event_date_text: "",
@@ -12,7 +12,7 @@ const defaultFormState = {
   carousel_order: "0",
   listing_order: "0",
   is_active: true,
-};
+});
 
 const toFormState = (event) => ({
   title: event.title || "",
@@ -28,7 +28,8 @@ const toFormState = (event) => ({
 
 const AdminPanel = ({ session, onExit, onEventsChanged }) => {
   const [selectedEventId, setSelectedEventId] = useState(null);
-  const [formState, setFormState] = useState(defaultFormState);
+  const [formState, setFormState] = useState(createDefaultFormState);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   const {
     events,
@@ -79,7 +80,7 @@ const AdminPanel = ({ session, onExit, onEventsChanged }) => {
   const handleCreateNew = () => {
     clearFeedback();
     setSelectedEventId(null);
-    setFormState(defaultFormState);
+    setFormState(createDefaultFormState());
   };
 
   const handleSubmit = async (event) => {
@@ -104,7 +105,7 @@ const AdminPanel = ({ session, onExit, onEventsChanged }) => {
 
     const created = await createEventEntry(payload);
     if (created) {
-      setFormState(defaultFormState);
+      setFormState(createDefaultFormState());
     }
   };
 
@@ -127,15 +128,15 @@ const AdminPanel = ({ session, onExit, onEventsChanged }) => {
 
   const handleArchiveOrRestore = async (eventEntry) => {
     if (eventEntry.is_active) {
-      await archiveEventEntry(eventEntry.id);
-      if (selectedEventId === eventEntry.id) {
+      const archived = await archiveEventEntry(eventEntry.id);
+      if (archived && selectedEventId === eventEntry.id) {
         setFormState((current) => ({ ...current, is_active: false }));
       }
       return;
     }
 
-    await restoreEventEntry(eventEntry.id);
-    if (selectedEventId === eventEntry.id) {
+    const restored = await restoreEventEntry(eventEntry.id);
+    if (restored && selectedEventId === eventEntry.id) {
       setFormState((current) => ({ ...current, is_active: true }));
     }
   };
@@ -197,35 +198,26 @@ const AdminPanel = ({ session, onExit, onEventsChanged }) => {
                       <button
                         type="button"
                         onClick={() => handleSelectEvent(eventEntry)}
-                        className="text-left"
+                        className="w-full text-left"
                       >
-                        <h4 className="text-sm font-semibold text-gray-900">{eventEntry.title}</h4>
+                        <div className="flex items-start justify-between gap-3">
+                          <h4 className="text-sm font-semibold text-gray-900">{eventEntry.title}</h4>
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              eventEntry.is_active
+                                ? "bg-blue-500/20 text-blue-700"
+                                : "bg-gray-200 text-gray-700"
+                            }`}
+                          >
+                            {eventEntry.is_active ? "Active" : "Archived"}
+                          </span>
+                        </div>
                         <p className="mt-1 text-xs text-gray-600">{eventEntry.location}</p>
+                        <p className="mt-1 text-xs text-gray-500">{eventEntry.event_date_text}</p>
                       </button>
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          eventEntry.is_active
-                            ? "bg-blue-500/20 text-blue-700"
-                            : "bg-gray-200 text-gray-700"
-                        }`}
-                      >
-                        {eventEntry.is_active ? "Active" : "Archived"}
-                      </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-xs text-gray-600">
-                      <p>Listing: {eventEntry.listing_order}</p>
-                      <p>Carousel: {eventEntry.carousel_order}</p>
-                    </div>
-
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleSelectEvent(eventEntry)}
-                        className="rounded-full border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-900 transition hover:border-gray-500"
-                      >
-                        Edit
-                      </button>
+                    <div className="mt-3 flex justify-end">
                       <button
                         type="button"
                         disabled={isSaving}
@@ -393,7 +385,26 @@ const AdminPanel = ({ session, onExit, onEventsChanged }) => {
           </form>
         </div>
 
-        <AdminTicketScanner session={session} events={events} />
+        <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-lg font-semibold text-gray-900">Ticket Scanner</h3>
+            <button
+              type="button"
+              onClick={() => setIsScannerOpen((current) => !current)}
+              className="rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold text-gray-900 transition hover:border-gray-500"
+            >
+              {isScannerOpen ? "Hide" : "Show"}
+            </button>
+          </div>
+          {isScannerOpen && (
+            <AdminTicketScanner
+              session={session}
+              events={events}
+              className="mt-4"
+              showHeading={false}
+            />
+          )}
+        </section>
       </div>
     </section>
   );
